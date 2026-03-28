@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>TikTok LIVE - Rosquilla + Quiereme + Capybara + Células + Agua + MEWING</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.4.1/socket.io.min.js"></script>
+<script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+<script src="connection.js"></script>
+<style>
+body { margin:0; padding:0; background:#000000; overflow:hidden; font-family:sans-serif; }
+.inputFields {
+    position:fixed; top:0; left:0; width:100%; padding:12px 0;
+    background:rgba(0,0,0,0.75); text-align:center; z-index:20; color:white;
+}
+.inputFields input { padding:6px 10px; font-size:1em; margin:2px; }
+#stateText { margin-top:5px; font-size:14px; }
+#zona {
+    position:relative;
+    aspect-ratio:9/16;
+    height:85vh;
+    margin:120px auto 0;
+    background:#000000;
+    border:3px solid rgba(255,255,255,0.3);
+    border-radius:25px;
+    box-shadow:0 0 40px rgba(0,0,0,0.2);
+    overflow:hidden;
+    z-index:1;
+}
+/* COMENTARIOS */
+.comment {
+    position:absolute; padding:8px 14px; background:rgba(255,255,0,0.85);
+    border-radius:20px; font-size:16px; font-weight:bold; white-space:nowrap;
+    animation:fadeUp 3s forwards;
+}
+.comment img { width:26px; height:26px; border-radius:50%; vertical-align:middle; margin-right:6px; }
+@keyframes fadeUp {
+    0% { opacity:0; transform:translateY(50px); }
+    15% { opacity:1; }
+    100% { opacity:0; transform:translateY(-80px); }
+}
+/* LLUVIA GENERAL */
+.rosquilla-item, .quiereme-item, .avena-item, .agua-item, .celula-profile {
+    position:absolute; pointer-events:none; user-select:none;
+    animation:fall linear forwards; z-index:10;
+}
+@keyframes fall {
+    0% { transform:translateY(-150px) rotate(0deg); }
+    100% { transform:translateY(calc(100vh + 150px)) rotate(1080deg); }
+}
+/* CÉLULAS */
+.celula-profile {
+    border-radius:50%; border:4px solid #00ffff;
+    box-shadow:0 0 20px #00ffff, inset 0 0 15px rgba(0,255,255,0.4);
+    animation: celulaFall linear forwards;
+}
+@keyframes celulaFall {
+    0% { transform:translateY(-120px) rotate(0deg) scale(0.6); opacity:0; }
+    10% { opacity:1; }
+    100% { transform:translateY(calc(100vh + 100px)) rotate(720deg) scale(1); opacity:0.7; }
+}
+/* NOMBRE CENTRO */
+.gift-sender {
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    font-size:5em; font-weight:900; color:#FF4500;
+    text-shadow:0 0 20px #fff, 0 0 40px #FF4500, 0 0 80px #FF4500;
+    z-index:15; pointer-events:none; animation:popName 4s forwards; white-space:nowrap;
+}
+@keyframes popName {
+    0% { opacity:0; transform:translate(-50%,-50%) scale(0.2); }
+    15% { opacity:1; transform:translate(-50%,-50%) scale(1.2); }
+    75% { opacity:1; transform:translate(-50%,-50%) scale(1); }
+    100% { opacity:0; transform:translate(-50%,-50%) scale(0.8); }
+}
+/* TEXTOS ABAJO */
+.bottom-info {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    text-align: center; z-index: 25; pointer-events: none; width: 90%;
+}
+.countdown-number {
+    font-size: 4.2em; font-weight: 900; color: white;
+    text-shadow: -4px -4px 0 #000, 4px -4px 0 #000, -4px 4px 0 #000, 4px 4px 0 #000;
+    animation: pulse 1.5s infinite alternate;
+}
+.descanso-text {
+    font-size: 1.9em; font-weight: 900; color: white;
+    text-shadow: -3px -3px 0 #000, 3px -3px 0 #000, -3px 3px 0 #000, 3px 3px 0 #000;
+    margin-top: -8px;
+}
+.bottom-donor-name {
+    font-size: 2.4em; font-weight: 900; color: white;
+    background: rgba(0,0,0,0.7); padding: 8px 28px; border-radius: 50px;
+    text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;
+    margin: 6px auto; display: inline-block;
+    animation: bottomFade 5s forwards;
+}
+@keyframes bottomFade {
+    0% { opacity: 0; transform: translateY(20px); }
+    10% { opacity: 1; transform: translateY(0); }
+    90% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-15px); }
+}
+@keyframes pulse { from { transform:scale(1); } to { transform:scale(1.08); } }
+
+/* === NUEVO EFECTO MEWING === */
+.mewing-gif {
+    position: absolute;
+    top: -300px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 340px;
+    max-width: 80vw;
+    pointer-events: none;
+    z-index: 30;
+    animation: mewingDrop 5.2s forwards;
+    filter: drop-shadow(0 0 30px #ffffff) drop-shadow(0 0 70px #a020f0);
+    border-radius: 20px;
+}
+@keyframes mewingDrop {
+    0%   { top: -300px; opacity: 0; transform: translateX(-50%) scale(0.6); }
+    18%  { top: 50%; opacity: 1; transform: translateX(-50%) translateY(-50%) scale(1.15); }
+    22%  { transform: translateX(-50%) translateY(-50%) scale(1); }
+    75%  { top: 50%; opacity: 1; transform: translateX(-50%) translateY(-50%) scale(1); }
+    100% { top: 50%; opacity: 0; transform: translateX(-50%) translateY(-50%) scale(0.8); }
+}
+
+/* BANDERAS */
+.flags-container {
+    position: absolute;
+    top: 10vh; 
+    height: 80vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    z-index: 20;
+    transform-origin: top center;
+    pointer-events: none;
+}
+#leftFlagsContainer {
+    left: 20px;
+}
+#rightFlagsContainer {
+    left: 85%;
+    align-items: flex-end;
+}
+.flag-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    height: 7%;
+}
+.flag-item img {
+    height: 100%;
+    border-radius: 4px;
+    box-shadow: 0 0 5px rgba(0,0,0,0.5);
+    pointer-events: auto;
+    cursor: move;
+}
+.flag-item .counter {
+    color: white;
+    font-size: 6vh;
+    font-weight: 900;
+    text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000;
+    transition: transform 0.1s;
+    pointer-events: none;
+    min-width: 40px;
+    text-align: center;
+}
+.flag-particle {
+    position: absolute;
+    z-index: 30;
+    pointer-events: none;
+    font-size: 40px;
+    animation: particlePop 0.8s ease-out forwards;
+}
+@keyframes particlePop {
+    0% { transform: translate(0, 0) scale(0.5); opacity: 1; }
+    50% { transform: translate(calc(var(--tx)*0.5), calc(var(--ty)*0.5)) scale(1.5); opacity: 1; }
+    100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+}
+
+@keyframes lavaPulse {
+    0% { box-shadow: 0 0 15px 5px rgba(255,0,0,0.8), 0 0 30px 10px rgba(255,165,0,0.6); border-color: #ff0000; }
+    50% { box-shadow: 0 0 25px 10px rgba(255,140,0,0.9), 0 0 50px 20px rgba(255,255,0,0.7); border-color: #ffff00; }
+    100% { box-shadow: 0 0 15px 5px rgba(255,0,0,0.8), 0 0 30px 10px rgba(255,165,0,0.6); border-color: #ff0000; }
+}
+.leader-flag img {
+    border: 3px solid transparent !important;
+    animation: lavaPulse 1s infinite alternate;
+}
+
+/* NUEVOS ESTILOS */
+.aviso-pais {
+    color: yellow;
+    font-size: 2vh;
+    font-weight: 900;
+    text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+    background: rgba(0,0,0,0.5);
+    padding: 5px 15px;
+    border-radius: 50px;
+    animation: slideUp 0.5s forwards;
+    pointer-events: none;
+}
+.aviso-pais.fade-out {
+    opacity: 0;
+    transition: opacity 1s;
+}
+@keyframes slideUp {
+    from { transform: translateY(20px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+.custom-timer {
+    position: absolute;
+    color: white;
+    font-size: 6vh;
+    font-weight: 900;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 10px 20px;
+    border-radius: 15px;
+    border: 2px solid white;
+    box-shadow: 0 0 15px rgba(255,255,255,0.5);
+    z-index: 40;
+    cursor: move;
+    user-select: none;
+}
+
+/* PODIO */
+.podio-container {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: #000000;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    animation: fadeIn 0.5s;
+}
+.podio-flex {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    gap: 30px;
+    height: 300px;
+    margin-top: 20px;
+}
+.podio-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100px;
+    animation: slideUpPodio 1s ease-out forwards;
+    opacity: 0;
+}
+.podio-col.p2 { animation-delay: 0.6s; }
+.podio-col.p1 { animation-delay: 1.2s; }
+.podio-col.p3 { animation-delay: 0s; }
+
+@keyframes slideUpPodio {
+    from { transform: translateY(50px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+</style>
+</head>
+<body>
+
+<div class="inputFields">
+    <p>Escribe el <b>@usuario</b> en vivo:</p>
+    <input type="text" id="uniqueIdInput" placeholder="@nombre">
+    <input type="button" id="connectButton" value="Conectar">
+    <input type="button" id="cameraButton" value="📷">
+    <input type="button" id="camSettingsBtn" value="⚙️">
+    <input type="button" id="fullscreenButton" value="⤢">
+    <label style="margin-left: 10px;">Tamaño banderas: <input type="range" id="flagsScale" min="0.5" max="3" step="0.1" value="1"></label>
+    <select id="timerMinutes" style="margin-left: 10px;">
+        <option value="5">5 min</option>
+        <option value="10">10 min</option>
+        <option value="20">20 min</option>
+        <option value="30">30 min</option>
+    </select>
+    <input type="button" id="addTimerBtn" value="Agregar contador">
+    <div id="stateText"></div>
+</div>
+
+<div id="camSettingsPanel" style="display:none; position:absolute; top:60px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.9); padding:20px; border:2px solid white; border-radius:10px; color:white; z-index:150; text-align:center;">
+    <h4 style="margin-top:0;">Ajustes de Cámara</h4>
+    <button id="rotateCamBtn" style="padding:5px 10px; margin:5px; font-size:16px;">Rotar 90°</button>
+    <button id="mirrorCamBtn" style="padding:5px 10px; margin:5px; font-size:16px;">Modo Espejo</button>
+    <br><br>
+    <button onclick="$('#camSettingsPanel').hide()" style="padding:5px 10px; font-size:14px; background:red; color:white; border:none; border-radius:5px; cursor:pointer;">Cerrar</button>
+</div>
+
+<div id="leftFlagsContainer" class="flags-container"></div>
+<div id="rightFlagsContainer" class="flags-container"></div>
+
+<div id="zona">
+    <video id="videoElement" autoplay playsinline style="width:100%; height:100%; object-fit:cover; position:absolute; top:0; left:0; z-index:0;"></video>
+    
+    <div id="avisoContainer" style="position: absolute; bottom: 15%; left: 50%; transform: translateX(-50%); z-index: 50; display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: move;"></div>
+
+    <div class="bottom-info">
+        <div class="countdown-container"></div>
+    </div>
+</div>
+
+<audio id="sonidoAgua" src="agua.mp3" preload="auto"></audio>
+<audio id="sonidoMewing" src="mewing.mp3" preload="auto"></audio>
+
+<script>
+// CONEXIÓN
+let backendUrl = "https://tiktok-chat-reader-nh9k.onrender.com";
+let connection = new TikTokIOConnection(backendUrl);
+const audioAgua = document.getElementById("sonidoAgua");
+const audioMewing = document.getElementById("sonidoMewing");
+
+$("#connectButton").click(connect);
+$("#uniqueIdInput").on("keyup", e => { if(e.key==="Enter") connect(); });
+
+let camRot = 0;
+let camMirror = false;
+
+function applyCamTransform() {
+    let scaleX = camMirror ? -1 : 1;
+    let rot = camRot;
+    
+    if (rot % 180 !== 0) {
+        let cw = $('#zona').width();
+        let ch = $('#zona').height();
+        $('#videoElement').css({
+            width: ch + 'px',
+            height: cw + 'px',
+            left: (cw - ch) / 2 + 'px',
+            top: (ch - cw) / 2 + 'px',
+            transform: `rotate(${rot}deg) scaleX(${scaleX})`
+        });
+    } else {
+        $('#videoElement').css({
+            width: '100%',
+            height: '100%',
+            left: '0',
+            top: '0',
+            transform: `rotate(${rot}deg) scaleX(${scaleX})`
+        });
+    }
+}
+
+$(window).resize(() => applyCamTransform());
+
+$("#camSettingsBtn").click(() => $("#camSettingsPanel").toggle());
+$("#rotateCamBtn").click(() => { camRot = (camRot + 90) % 360; applyCamTransform(); });
+$("#mirrorCamBtn").click(() => { camMirror = !camMirror; applyCamTransform(); });
+
+$("#cameraButton").click(async () => {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const videoElement = document.getElementById('videoElement');
+        videoElement.srcObject = stream;
+        applyCamTransform();
+    } catch (err) {
+        alert("Error al activar la cámara: " + err.message);
+    }
+});
+
+$("#fullscreenButton").click(() => {
+    if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+            alert(`Error al intentar iniciar pantalla completa: ${err.message}`);
+        });
+    } else {
+        document.exitFullscreen();
+    }
+});
+
+function connect() {
+    let username = $("#uniqueIdInput").val().trim().replace("@","");
+    if (!username) return alert("Escribe un usuario.");
+    $("#stateText").html("Conectando...");
+    connection.connect(username).then(state => {
+        $("#stateText").html(`Conectado → ${state.roomId}`);
+    }).catch(err => {
+        $("#stateText").html("Error: " + err);
+    });
+}
+
+// COMENTARIOS
+const countryMap = {
+    "argentina": "ar", "bolivia": "bo", "chile": "cl", "colombia": "co", "costa rica": "cr",
+    "cuba": "cu", "republica dominicana": "do", "ecuador": "ec", "el salvador": "sv", 
+    "españa": "es", "espana": "es", "spain": "es", "guatemala": "gt", "guinea ecuatorial": "gq", 
+    "honduras": "hn", "mexico": "mx", "méxico": "mx", "nicaragua": "ni", "panama": "pa", "panamá": "pa",
+    "paraguay": "py", "peru": "pe", "perú": "pe", "puerto rico": "pr", "uruguay": "uy", 
+    "venezuela": "ve", "usa": "us", "estados unidos": "us", "eeuu": "us", 
+    "andorra": "ad", "marruecos": "ma", "morocco": "ma"
+};
+const userCountries = {};
+
+function mostrarAvisoPais(nickname, paisName) {
+    const $aviso = $('<div class="aviso-pais"></div>');
+    $aviso.html(`<b>${nickname}</b> se ha unido desde <b>@${paisName.toUpperCase()}</b>`);
+    $("#avisoContainer").append($aviso);
+
+    setTimeout(() => {
+        $aviso.addClass("fade-out");
+        setTimeout(() => $aviso.remove(), 1000);
+    }, 4000);
+}
+
+function createComment(username, profilePic, text) {
+    const zona = document.getElementById("zona");
+    const div = document.createElement("div");
+    div.className = "comment";
+    div.innerHTML = `<img src="${profilePic}">${username}: ${text}`;
+    zona.appendChild(div);
+    div.style.left = Math.random() * (zona.clientWidth - 280) + "px";
+    div.style.top = (zona.clientHeight - 50) + "px";
+    setTimeout(() => div.remove(), 3000);
+}
+
+connection.on("chat", data => {
+    createComment(data.nickname, data.profilePictureUrl, data.comment);
+
+    const text = data.comment.toLowerCase();
+    for (const [name, code] of Object.entries(countryMap)) {
+        if (text.includes(name)) {
+            userCountries[data.uniqueId] = code;
+            mostrarAvisoPais(data.nickname, name);
+            break;
+        }
+    }
+});
+
+// CONTADOR + ROSQUILLA
+let segundosRestantes = 0;
+let timerInterval = null;
+let contadorDiv = null;
+
+function crearOActualizarContador() {
+    if (!contadorDiv) {
+        contadorDiv = document.querySelector(".countdown-container");
+        const numero = document.createElement("div"); numero.className = "countdown-number";
+        const texto = document.createElement("div"); texto.className = "descanso-text"; texto.textContent = "¡Descanso!";
+        contadorDiv.appendChild(numero);
+        contadorDiv.appendChild(texto);
+    }
+    if (segundosRestantes <= 0) {
+        contadorDiv.style.display = "none";
+    } else {
+        contadorDiv.style.display = "block";
+        contadorDiv.querySelector(".countdown-number").textContent = segundosRestantes;
+    }
+}
+
+function iniciarTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        if (segundosRestantes > 0) { segundosRestantes--; crearOActualizarContador(); }
+        if (segundosRestantes <= 0) { clearInterval(timerInterval); timerInterval = null; crearOActualizarContador(); }
+    }, 1000);
+}
+
+function agregarMinuto(nombreDonador) {
+    segundosRestantes += 30;
+    crearOActualizarContador();
+    if (!timerInterval) iniciarTimer();
+
+    const zona = document.getElementById("zona");
+    const nombreCentro = document.createElement("div");
+    nombreCentro.className = "gift-sender";
+    nombreCentro.textContent = nombreDonador;
+    zona.appendChild(nombreCentro);
+    setTimeout(() => nombreCentro.remove(), 4000);
+
+    const nombreAbajo = document.createElement("div");
+    nombreAbajo.className = "bottom-donor-name";
+    nombreAbajo.textContent = nombreDonador + " +1 min";
+    document.querySelector(".bottom-info").appendChild(nombreAbajo);
+    setTimeout(() => nombreAbajo.remove(), 10000);
+
+    // Lluvia de rosquillas
+    let creados = 0;
+    const lluvia = setInterval(() => {
+        if (creados >= 120) { clearInterval(lluvia); return; }
+        const img = document.createElement("img");
+        img.src = "rosquilla.png";
+        img.className = "rosquilla-item";
+        img.style.width = Math.random()*90+60+"px";
+        img.style.left = Math.random()*100+"%";
+        img.style.animationDuration = "2s";
+        zona.appendChild(img);
+        creados++;
+        img.addEventListener("animationend", () => img.remove());
+    }, 38);
+}
+
+// === TODOS LOS EFECTOS ===
+function efectoQuiereme(nombre) {
+    const nombreAbajo = document.createElement("div");
+    nombreAbajo.className = "bottom-donor-name";
+    nombreAbajo.textContent = nombre + " te quiere";
+    document.querySelector(".bottom-info").appendChild(nombreAbajo);
+    setTimeout(() => nombreAbajo.remove(), 10000);
+
+    let creados = 0;
+    const lluvia = setInterval(() => {
+        if (creados >= 100) { clearInterval(lluvia); return; }
+        const img = document.createElement("img");
+        img.src = "quiereme.png";
+        img.className = "quiereme-item";
+        img.style.width = Math.random()*80+50+"px";
+        img.style.left = Math.random()*100+"%";
+        img.style.animationDuration = "2s";
+        document.getElementById("zona").appendChild(img);
+        creados++;
+        img.addEventListener("animationend", () => img.remove());
+    }, 50);
+}
+
+function efectoCapybaraAvena(nombre) {
+    const zona = document.getElementById("zona");
+    const nombreCentro = document.createElement("div");
+    nombreCentro.className = "gift-sender";
+    nombreCentro.textContent = nombre;
+    zona.appendChild(nombreCentro);
+    setTimeout(() => nombreCentro.remove(), 4000);
+
+    const nombreAbajo = document.createElement("div");
+    nombreAbajo.className = "bottom-donor-name";
+    nombreAbajo.textContent = nombre + " AVENA PAPITO";
+    document.querySelector(".bottom-info").appendChild(nombreAbajo);
+    setTimeout(() => nombreAbajo.remove(), 5000);
+
+    let creados = 0;
+    const lluvia = setInterval(() => {
+        if (creados >= 180) { clearInterval(lluvia); return; }
+        const img = document.createElement("img");
+        img.src = "avena.png";
+        img.className = "avena-item";
+        img.style.width = Math.random() * 70 + 40 + "px";
+        img.style.left = Math.random() * 100 + "%";
+        img.style.animationDuration = "1.8s";
+        zona.appendChild(img);
+        creados++;
+        img.addEventListener("animationend", () => img.remove());
+    }, 15);
+    setTimeout(() => clearInterval(lluvia), 2000);
+}
+
+function efectoCelulasPerfil(data) {
+    const zona = document.getElementById("zona");
+    const nombre = data.nickname || "Anónimo";
+    const nombreCentro = document.createElement("div");
+    nombreCentro.className = "gift-sender";
+    nombreCentro.textContent = nombre;
+    zona.appendChild(nombreCentro);
+    setTimeout(() => nombreCentro.remove(), 4000);
+
+    const nombreAbajo = document.createElement("div");
+    nombreAbajo.className = "bottom-donor-name";
+    nombreAbajo.textContent = nombre + " CELULAS!!";
+    document.querySelector(".bottom-info").appendChild(nombreAbajo);
+    setTimeout(() => nombreAbajo.remove(), 8000);
+
+    let creados = 0;
+    const lluvia = setInterval(() => {
+        if (creados >= 280) { clearInterval(lluvia); return; }
+        const cel = document.createElement("img");
+        cel.src = data.profilePictureUrl;
+        cel.className = "celula-profile";
+        cel.style.width = Math.random() * 60 + 50 + "px";
+        cel.style.height = cel.style.width;
+        cel.style.left = Math.random() * 100 + "%";
+        cel.style.animationDuration = (4 + Math.random() * 3) + "s";
+        zona.appendChild(cel);
+        creados++;
+        cel.addEventListener("animationend", () => cel.remove());
+    }, 90);
+}
+
+function efectoLluviaAgua(data) {
+    const zona = document.getElementById("zona");
+    const nombre = data.nickname || "Anónimo";
+
+    const nombreCentro = document.createElement("div");
+    nombreCentro.className = "gift-sender";
+    nombreCentro.textContent = nombre;
+    zona.appendChild(nombreCentro);
+    setTimeout(() => nombreCentro.remove(), 4000);
+
+    const nombreAbajo = document.createElement("div");
+    nombreAbajo.className = "bottom-donor-name";
+    nombreAbajo.textContent = nombre + " ¡AGUA!";
+    document.querySelector(".bottom-info").appendChild(nombreAbajo);
+    setTimeout(() => nombreAbajo.remove(), 8000);
+
+    audioAgua.currentTime = 0;
+    audioAgua.play();
+
+    let creados = 0;
+    const lluvia = setInterval(() => {
+        if (creados >= 300) { clearInterval(lluvia); return; }
+        const img = document.createElement("img");
+        img.src = "agua.png";
+        img.className = "agua-item";
+        img.style.width = Math.random() * 40 + 20 + "px";
+        img.style.left = Math.random() * 100 + "%";
+        img.style.animationDuration = (1.2 + Math.random() * 1.2) + "s";
+        zona.appendChild(img);
+        creados++;
+        img.addEventListener("animationend", () => img.remove());
+    }, 30);
+
+    setTimeout(() => {
+        clearInterval(lluvia);
+        audioAgua.pause();
+    }, 3000);
+}
+// DETECCIÓN DE REGALOS
+connection.on("gift", data => {
+    const nombre = data.nickname || data.uniqueId || "Anónimo";
+
+    if (data.giftId === 5879)  agregarMinuto(nombre);                    // Rosquilla
+    if (data.giftId === 14488) efectoCapybaraAvena(nombre);              // Capybara → Avena
+    if (data.giftId === 6427)  efectoCelulasPerfil(data);                // Células
+    if (data.giftId === 5487)  efectoLluviaAgua(data);                   // Agua
+
+    const code = userCountries[data.uniqueId];
+    if (!code) return; // Si no tiene país, no suma puntos
+
+    // +1 pto (Mewing y otros)
+    const p1 = [5655, 7096, 15231, 15232, 5269, 7032, 15933, 5827, 8239];
+    if (p1.includes(data.giftId)) {
+        addPointToFlag(code, 1);
+    }
+    // +7 pts (5487)
+    if (data.giftId === 5487) {
+        addPointToFlag(code, 7);
+    }
+    // +20 pts (7934, 5658)
+    if ([7934, 5658].includes(data.giftId)) {
+        if (data.giftId === 7934) efectoQuiereme(nombre);
+        addPointToFlag(code, 20);
+    }
+    // +32 pts (14488, 5879)
+    if ([14488, 5879].includes(data.giftId)) {
+        addPointToFlag(code, 32);
+    }
+    // +120 pts
+    if ([5582, 12988, 5660, 6427, 7569].includes(data.giftId)) {
+        addPointToFlag(code, 120);
+    }
+    // +600 pts (7168)
+    if (data.giftId === 7168) {
+        addPointToFlag(code, 600);
+    }
+    // +1200 pts (11046)
+    if (data.giftId === 11046) {
+        addPointToFlag(code, 1200);
+    }
+});
+
+let userLikes = {};
+connection.on('like', data => {
+    const code = userCountries[data.uniqueId];
+    if (!code) return; 
+
+    let previousLikes = userLikes[data.uniqueId] || 0;
+    let newLikes = previousLikes + data.likeCount;
+    
+    // Sum 1 point per 100 taps
+    let newPoints = Math.floor(newLikes / 100) - Math.floor(previousLikes / 100);
+    
+    if (newPoints > 0) {
+        addPointToFlag(code, newPoints);
+    }
+    userLikes[data.uniqueId] = newLikes;
+});
+
+connection.on('follow', data => {
+    const code = userCountries[data.uniqueId];
+    if (code) {
+        addPointToFlag(code, 5);
+    }
+});
+
+connection.on('share', data => {
+    const code = userCountries[data.uniqueId];
+    if (code) {
+        addPointToFlag(code, 2);
+    }
+});
+
+// === INICIALIZACIÓN BANDERAS ===
+const leftFlags = ['mx', 'es', 'co', 'ar', 'pe', 've', 'cl', 'ec', 'gt', 'cu', 'bo', 'do'];
+const rightFlags = ['hn', 'py', 'sv', 'ni', 'cr', 'pa', 'uy', 'gq', 'pr', 'us', 'ad', 'ma'];
+
+const $leftCol = $("#leftFlagsContainer");
+const $rightCol = $("#rightFlagsContainer");
+
+leftFlags.forEach(code => {
+    $leftCol.append(`
+        <div class="flag-item" data-code="${code}" id="flag-${code}">
+            <img src="https://flagcdn.com/w80/${code}.png" alt="${code}">
+            <span class="counter">0</span>
+        </div>
+    `);
+});
+
+rightFlags.forEach(code => {
+    $rightCol.append(`
+        <div class="flag-item" data-code="${code}" id="flag-${code}" style="flex-direction: row-reverse;">
+            <img src="https://flagcdn.com/w80/${code}.png" alt="${code}">
+            <span class="counter">0</span>
+        </div>
+    `);
+});
+
+// Hacer dragging de las banderas
+$("#leftFlagsContainer, #rightFlagsContainer").draggable({ handle: "img" });
+$("#avisoContainer").draggable();
+
+// Escala con JS slider
+$("#flagsScale").on("input", function() {
+    $("#leftFlagsContainer, #rightFlagsContainer").css("transform", `scale(${$(this).val()})`);
+});
+
+// CONTADORES CUSTOMIZADOS
+function formatTime(totalSec) {
+    let m = Math.floor(totalSec / 60);
+    let s = totalSec % 60;
+    return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+}
+
+$("#addTimerBtn").click(() => {
+    let min = parseInt($("#timerMinutes").val(), 10);
+    let sec = min * 60;
+    
+    const $timerDiv = $('<div class="custom-timer"></div>');
+    $timerDiv.text(formatTime(sec));
+    $("body").append($timerDiv);
+    
+    $timerDiv.draggable();
+    $timerDiv.css({ top: '20%', left: '10%' });
+    
+    const interval = setInterval(() => {
+        sec--;
+        if (sec < 0) {
+            clearInterval(interval);
+            $timerDiv.text("00:00");
+            setTimeout(() => $timerDiv.remove(), 1000);
+            mostrarPodio();
+            return;
+        }
+        $timerDiv.text(formatTime(sec));
+    }, 1000);
+    
+    $timerDiv.dblclick(() => {
+        clearInterval(interval);
+        $timerDiv.remove();
+    });
+});
+
+function mostrarPodio() {
+    // Gather flag scores
+    let scores = [];
+    $(".flag-item").each(function() {
+        const code = $(this).attr("data-code");
+        const pts = parseInt($(this).find(".counter").text(), 10) || 0;
+        scores.push({ code, pts });
+    });
+    
+    // Sort descending
+    scores.sort((a,b) => b.pts - a.pts);
+    const top3 = scores.slice(0, 3);
+    
+    const $podio = $('<div class="podio-container"></div>');
+    $podio.append('<h1 style="font-size: 5vh; text-shadow: 2px 2px 0 #000; margin-bottom: 40px; color: yellow;">🏆 ¡TIEMPO TERMINADO! 🏆</h1>');
+    
+    const $podioFlex = $('<div class="podio-flex"></div>');
+    const order = [1, 0, 2]; // 2nd, 1st, 3rd visually
+    const animationClasses = ["p2", "p1", "p3"];
+    
+    order.forEach(idx => {
+        const entry = top3[idx];
+        if (!entry) return;
+        
+        const place = idx + 1;
+        let height = '150px';
+        let color = '#C0C0C0';
+        if (place === 1) { height = '220px'; color = '#FFD700'; }
+        if (place === 3) { height = '100px'; color = '#CD7F32'; }
+        
+        const $col = $(`
+            <div class="podio-col ${animationClasses[idx]}">
+                <span style="font-size:4vh; font-weight:bold; color:white; text-shadow: 2px 2px 0 #000;">${entry.pts} pts</span>
+                <img src="https://flagcdn.com/w80/${entry.code}.png" style="width:80px; border-radius:4px; margin: 10px 0; box-shadow: 0 0 10px rgba(0,0,0,0.8);">
+                <div style="width:100px; height:${height}; background:${color}; display:flex; justify-content:center; align-items:center; font-size:6vh; font-weight:900; color:black; border-radius:10px 10px 0 0; box-shadow: inset 0 0 20px rgba(0,0,0,0.3);">
+                    ${place}°
+                </div>
+            </div>
+        `);
+        $podioFlex.append($col);
+    });
+    
+    $podio.append($podioFlex);
+    $("#zona").append($podio);
+    
+    // Reset flags scores after podium
+    setTimeout(() => {
+        $podio.fadeOut(1000, function() {
+            $(this).remove();
+            $(".flag-item .counter").text("0");
+            checkLeader();
+        });
+    }, 15000);
+}
+
+function addPointToFlag(code, amount = 1) {
+    const $flag = $(`#flag-${code}`);
+    if ($flag.length === 0) return;
+    
+    const $counter = $flag.find(".counter");
+    let currentScore = parseInt($counter.text(), 10) || 0;
+    $counter.text(currentScore + amount);
+    
+    $counter.css("transform", "scale(1.5)");
+    setTimeout(() => $counter.css("transform", "scale(1)"), 200);
+    
+    spawnParticles($flag);
+    checkLeader();
+}
+
+function checkLeader() {
+    let max = 0;
+    let leaderFlags = [];
+    
+    $(".flag-item").each(function() {
+        const pts = parseInt($(this).find(".counter").text(), 10) || 0;
+        if (pts > max) {
+            max = pts;
+            leaderFlags = [this];
+        } else if (pts === max && max > 0) {
+            leaderFlags.push(this);
+        }
+    });
+
+    $(".flag-item").removeClass("leader-flag");
+    if (max > 0) {
+        $(leaderFlags).addClass("leader-flag");
+    }
+}
+
+function addRandomPoint() {
+    const flags = $(".flag-item");
+    if (flags.length === 0) return;
+    const randomIdx = Math.floor(Math.random() * flags.length);
+    const code = $(flags[randomIdx]).attr("data-code");
+    addPointToFlag(code);
+}
+
+function spawnParticles($el) {
+    const rect = $el.find("img")[0].getBoundingClientRect();
+    
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+
+    const emojis = ["⭐", "✨", "💥", "🔥", "⚡"];
+
+    for (let i = 0; i < 20; i++) {
+        const particle = $('<div class="flag-particle"></div>');
+        particle.text(emojis[Math.floor(Math.random() * emojis.length)]);
+        $("body").append(particle);
+        
+        const angle = Math.random() * Math.PI * 2;
+        const velocity = Math.random() * 120 + 60;
+        const tx = Math.cos(angle) * velocity;
+        const ty = Math.sin(angle) * velocity;
+        
+        particle.css({
+            left: centerX + 'px',
+            top: centerY + 'px',
+            '--tx': tx + 'px',
+            '--ty': ty + 'px',
+        });
+        
+        setTimeout(() => particle.remove(), 800);
+    }
+}
+
+// TECLAS DE PRUEBA
+document.addEventListener("keydown", e => {
+    if (e.key === "1") addRandomPoint();
+    if (e.key === "2") mostrarAvisoPais("TEST_USER", "MÉXICO");
+    if (e.key === "3") agregarMinuto("TEST ROSQUILLA");
+    if (e.key === "4") efectoCapybaraAvena("TEST CAPYBARA");
+    if (e.key === "5") efectoCelulasPerfil({ nickname: "TEST CÉLULAS", profilePictureUrl: "https://p16-sign.tiktokcdn-us.com/tos-useast5-avt-0068-tx/7310546742502985734~c5_100x100.jpeg" });
+    if (e.key === "6") efectoLluviaAgua({ nickname: "TEST AGUA" });
+});
+</script>
+</body>
+</html>
